@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="أداة مجانية لتوزيع دروس المذاكرة على الأيام حسب صعوبة كل مادة، مع نسبة إنجاز وحفظ تلقائي." />
+  <meta name="theme-color" content="#7c3aed" />
+  <title>خطه مذاكرتك </title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- نطبّق الوضع الليلي قبل الرسم عشان الصفحة ما تفلّشش أبيض -->
+  <script>
+    try {
+      var t = localStorage.getItem('study-planner-theme');
+      if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+      if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch (e) {}
+  </script>
+  <!-- الترتيب مهم: ملف البيانات الأول ثم السكريبت الرئيسي -->
+  <script src="curriculum.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <noscript>
+    <p class="noscript-msg">الموقع محتاج JavaScript عشان يشتغل، فعّله من إعدادات المتصفح.</p>
+  </noscript>
+
+  <header class="app-header">
+    <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">🌙 وضع ليلي</button>
+    <button type="button" id="sound-toggle" class="theme-toggle sound-toggle" aria-pressed="true">🔊 صوت</button>
+    <h1>مخطط المذاكرة الذكي</h1>
+    <p>اختار صفك وموادك، وحدد وقتك، ورتّب خطتك اليومية بوضوح</p>
+  </header>
+
+  <nav class="steps" aria-label="خطوات الخطة">
+    <a href="#subjects" data-view="subjects"><span>1</span> موادي</a>
+    <a href="#time" data-view="time"><span>2</span> وقتي</a>
+    <a href="#schedule" data-view="schedule"><span>3</span> جدولي</a>
+  </nav>
+
+  <main class="container">
+
+    <!-- القسم الأول: إعداد الخطة -->
+    <section id="view-subjects" class="setup-section view" aria-labelledby="setup-title">
+      <h2 id="setup-title">1. اختار صفك وموادك</h2>
+
+      <!-- اختيار المرحلة والصف والشعبة -->
+      <div class="picker">
+        <div class="form-group">
+          <label for="stage-select">المرحلة</label>
+          <select id="stage-select"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="grade-select">الصف</label>
+          <select id="grade-select" disabled></select>
+        </div>
+
+        <div class="form-group" id="track-group" hidden>
+          <label for="track-select">الشعبة / المسار</label>
+          <select id="track-select"></select>
+        </div>
+
+        <div class="form-group" id="pick-group" hidden>
+          <label for="pick-select" id="pick-label">مادتك التخصصية</label>
+          <select id="pick-select"></select>
+        </div>
+
+        <!-- المواد بتظهر هنا (الـ JS يملّيها) -->
+        <div id="picker-subjects" class="picker-subjects" aria-live="polite"></div>
+
+        <button type="button" id="add-picked-btn" class="btn btn-primary" hidden>
+          + إضافة المواد المختارة
+        </button>
+      </div>
+
+      <!-- مادة مش موجودة في القايمة -->
+      <details class="custom-subject">
+        <summary>مادة مش في القايمة؟ ضيفها بنفسك</summary>
+
+        <form id="subject-form" class="subject-form" autocomplete="off">
+          <div class="form-group">
+            <label for="subject-name">اسم المادة</label>
+            <input
+              type="text"
+              id="subject-name"
+              maxlength="40"
+              placeholder="مثال: برمجة، تاريخ، لغة إنجليزية"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="lessons-count">عدد الدروس الباقية</label>
+            <input
+              type="number"
+              id="lessons-count"
+              inputmode="numeric"
+              min="1"
+              max="200"
+              placeholder="مثال: 8"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="difficulty">مستوى الصعوبة</label>
+            <select id="difficulty">
+              <option value="1">سهل</option>
+              <option value="1.5" selected>متوسط</option>
+              <option value="2">صعب</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary">+ إضافة مادة</button>
+        </form>
+      </details>
+
+      <!-- رسالة خطأ / تحذير -->
+      <p id="form-error" class="form-error" role="alert" aria-live="assertive" hidden></p>
+
+      <div class="subjects-box">
+        <h3>المواد المضافة</h3>
+        <ul id="subjects-list" class="subjects-list" aria-live="polite">
+          <li class="empty-msg">لسه مفيش مواد، اختار صفك وضيف موادك من فوق.</li>
+        </ul>
+      </div>
+
+      <div class="step-actions">
+        <button type="button" id="to-time-btn" class="btn btn-primary">التالي: وقتك ←</button>
+      </div>
+    </section>
+
+    <section id="view-time" class="setup-section view" aria-labelledby="time-title" hidden>
+      <h2 id="time-title">2. حدد وقتك</h2>
+
+      <fieldset class="time-settings">
+        <legend>وقتك المتاح</legend>
+
+        <div class="form-group">
+          <label for="days-left">عدد الأيام المتاحة</label>
+          <input
+            type="number"
+            id="days-left"
+            inputmode="numeric"
+            min="1"
+            max="365"
+            value="7"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="hours-per-day">ساعات المذاكرة في اليوم</label>
+          <input
+            type="number"
+            id="hours-per-day"
+            inputmode="decimal"
+            min="0.5"
+            max="18"
+            step="0.5"
+            value="4"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="rest-every">يوم راحة بعد كل</label>
+          <select id="rest-every">
+            <option value="0">بدون أيام راحة ثابتة</option>
+            <option value="2">يومين مذاكرة</option>
+            <option value="3" selected>3 أيام مذاكرة</option>
+            <option value="4">4 أيام مذاكرة</option>
+            <option value="5">5 أيام مذاكرة</option>
+            <option value="6">6 أيام مذاكرة</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <p id="time-error" class="form-error" role="alert" aria-live="assertive" hidden></p>
+
+      <div class="actions-bar">
+        <button type="button" id="back-subjects-btn" class="btn btn-secondary">→ السابق</button>
+        <button type="button" id="generate-btn" class="btn btn-success">
+          ولّد جدولي 🚀
+        </button>
+        <button type="button" id="reset-btn" class="btn btn-danger">
+          مسح الكل
+        </button>
+      </div>
+    </section>
+
+    <!-- القسم الثاني: الجدول -->
+    <section id="view-schedule" class="schedule-section view" aria-labelledby="schedule-title" hidden>
+      <div class="schedule-header">
+        <h2 id="schedule-title">3. جدولك اليومي</h2>
+        <button type="button" id="reschedule-btn" class="btn btn-secondary" disabled>🔄 إعادة توزيع المتبقي</button>
+        <button type="button" id="print-btn" class="btn btn-secondary" disabled>
+          طباعة / حفظ PDF
+        </button>
+      </div>
+
+      <p id="schedule-error" class="form-error" role="alert" aria-live="assertive" hidden></p>
+
+      <div class="dashboard">
+        <div class="dash-card">
+          <p class="dash-label">باقي على الخطة</p>
+          <p class="dash-num"><span id="days-left-count">—</span> <small>يوم</small></p>
+        </div>
+        <div class="dash-card">
+          <p class="dash-label">مستواك</p>
+          <p id="badge" class="badge" data-tier="0">🚀 ابدأ دلوقتي</p>
+        </div>
+      </div>
+
+      <dl id="summary" class="summary" hidden>
+        <div><dt>إجمالي الدروس</dt><dd id="sum-total">0</dd></div>
+        <div><dt>متوسط الدروس يومياً</dt><dd id="sum-avg">0</dd></div>
+        <div><dt>الأيام</dt><dd id="sum-days">0</dd></div>
+      </dl>
+
+      <div class="progress-wrapper">
+        <div class="progress-info">
+          <span id="progress-label">نسبة الإنجاز</span>
+          <span id="progress-text">0%</span>
+        </div>
+        <div
+          id="progress-bar"
+          class="progress-bar"
+          role="progressbar"
+          aria-labelledby="progress-label"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <details id="subject-progress" class="subject-progress" hidden>
+        <summary>📊 تقدمك في كل مادة</summary>
+        <div id="subject-progress-list"></div>
+      </details>
+
+      <div id="schedule-output" class="schedule-output">
+        <p class="empty-msg">أضف مادة واحدة على الأقل، ثم اضغط على "توليد الجدول الآن" لعرض جدولك اليومي.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="celebrate" class="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrate-title" hidden>
+    <div class="celebrate-card">
+      <h2 id="celebrate-title">🏆 مبروك يا بطل!</h2>
+      <p>خلصت كل اللي عليك في الخطة. شغلك كان يستاهل، كمّل بنفس الحماس!</p>
+      <button type="button" id="celebrate-close" class="btn btn-primary">تمام 💪</button>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <p>يتم حفظ تقدمك تلقائياً على متصفحك.</p>
+    <div class="backup">
+      <button type="button" id="export-btn" class="btn btn-small btn-secondary">⬇️ حفظ نسخة احتياطية</button>
+      <button type="button" id="import-btn" class="btn btn-small btn-secondary">⬆️ استرجاع نسخة</button>
+      <input type="file" id="import-input" accept="application/json,.json" hidden />
+    </div>
+  </footer>
+
+</body>
+</html>
