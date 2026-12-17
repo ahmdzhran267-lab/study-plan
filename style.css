@@ -2,9 +2,9 @@
 
 /* ---------- الألوان والمتغيرات ---------- */
 :root {
-  --primary: #7c3aed;
-  --primary-dark: #6d28d9;
-  --primary-soft: #f3e8ff;
+  --primary: #08a997;
+  --primary-dark: #0b7f73;
+  --primary-soft: #e6f7f4;
   --success: #16a34a;
   --success-dark: #15803d;
   --success-soft: #dcfce7;
@@ -16,19 +16,19 @@
   --secondary: #475569;
   --secondary-dark: #334155;
 
-  --bg: #faf5ff;
+  --bg: #f2faf9;
   --card: #ffffff;
   --text: #0f172a;
   --muted: #64748b;
   --border: #e2e8f0;
 
   /* ألوان إضافية (بتتغير في الوضع الليلي) */
-  --primary-text: #6d28d9;
+  --primary-text: #0b7f73;
   --success-text: #15803d;
   --danger-text: #b91c1c;
   --warning-text: #b45309;
   --label-text: #475569;
-  --soft-border: #e9d5ff;
+  --soft-border: #b8e6df;
   --surface-2: #f8fafc;
   --input-bg: #ffffff;
   --disabled-bg: #f1f5f9;
@@ -45,11 +45,11 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
 
-    --primary: #a78bfa;
-    --primary-dark: #8b5cf6;
-    --primary-soft: #1e1636;
-    --primary-text: #c4b5fd;
-    --soft-border: #3b2a6b;
+    --primary: #2dd4bf;
+    --primary-dark: #14b8a6;
+    --primary-soft: #0f2a2e;
+    --primary-text: #5eead4;
+    --soft-border: #14524f;
 
     --success-soft: #11291b;
     --success-text: #4ade80;
@@ -64,14 +64,14 @@
 
     --label-text: #cbd5e1;
 
-    --bg: #0a0716;
-    --card: #130e24;
+    --bg: #07131a;
+    --card: #0d1c26;
     --text: #e5e7eb;
     --muted: #94a3b8;
-    --border: #2a2145;
-    --surface-2: #100b1f;
-    --input-bg: #0a0716;
-    --disabled-bg: #1d1633;
+    --border: #1f3340;
+    --surface-2: #0a1820;
+    --input-bg: #07131a;
+    --disabled-bg: #14242f;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   }
 }
@@ -120,7 +120,7 @@ h1, h2, h3 {
   padding: 52px 16px 40px;
   text-align: center;
   color: #fff;
-  background: linear-gradient(135deg, var(--primary) 0%, #db2777 55%, #f97316 100%);
+  background: linear-gradient(135deg, var(--primary) 0%, #1d2c4d 100%);
 }
 
 .app-header h1 {
@@ -211,7 +211,7 @@ input:focus,
 select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
+  box-shadow: 0 0 0 3px rgba(8, 169, 151, 0.3);
 }
 
 .time-settings {
@@ -533,7 +533,7 @@ select:focus {
 .progress-fill {
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6);
+  background: linear-gradient(90deg, #f59e0b, #14b8a6, #3b82f6);
   border-radius: 999px;
   transition: width 0.4s ease;
 }
@@ -771,7 +771,7 @@ select:focus {
 
 .steps a[aria-current="page"] {
   color: #fff;
-  background: linear-gradient(135deg, var(--primary), #db2777);
+  background: linear-gradient(135deg, var(--primary), #1d2c4d);
 }
 
 .steps a[aria-current="page"] span {
@@ -837,7 +837,7 @@ select:focus {
 .badge[data-tier="0"] { color: var(--muted); }
 .badge[data-tier="1"] { color: var(--success-text); }
 .badge[data-tier="2"] { color: #ea580c; }
-.badge[data-tier="3"] { color: #db2777; }
+.badge[data-tier="3"] { color: #0e7490; }
 .badge[data-tier="4"] { color: var(--primary-text); }
 .badge[data-tier="5"] { color: #ca8a04; }
 
@@ -879,15 +879,15 @@ select:focus {
   text-align: center;
   background: var(--card);
   border-radius: 20px;
-  box-shadow: 0 0 40px rgba(236, 72, 153, 0.5);
+  box-shadow: 0 0 40px rgba(8, 169, 151, 0.5);
   animation: pop 0.6s ease, shake 0.6s 0.5s ease;
 }
 
 .celebrate-card h2 {
   margin-bottom: 8px;
   font-size: 1.7rem;
-  color: #db2777;
-  background: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6);
+  color: #08a997;
+  background: linear-gradient(90deg, #f59e0b, #14b8a6, #3b82f6);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -908,7 +908,7 @@ select:focus {
   text-align: center;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(135deg, #7c3aed, #db2777);
+  background: linear-gradient(135deg, #08a997, #1d2c4d);
   border-radius: 12px;
   box-shadow: var(--shadow);
   animation: pop 0.4s ease;
@@ -922,11 +922,11 @@ select:focus {
     color: var(--neon);
     background: transparent;
     border: 1.5px solid var(--neon);
-    text-shadow: 0 0 6px var(--neon);
-    box-shadow: 0 0 6px var(--neon), 0 0 18px rgba(var(--neon-rgb), 0.45), inset 0 0 8px rgba(var(--neon-rgb), 0.25);
+    text-shadow: 0 0 4px rgba(var(--neon-rgb), 0.6);
+    box-shadow: 0 0 4px rgba(var(--neon-rgb), 0.55), 0 0 12px rgba(var(--neon-rgb), 0.22);
   }
 
-  :root[data-theme="dark"] .btn-primary { --neon: #c084fc; --neon-rgb: 192, 132, 252; }
+  :root[data-theme="dark"] .btn-primary { --neon: #2dd4bf; --neon-rgb: 45, 212, 191; }
   :root[data-theme="dark"] .btn-success { --neon: #34d399; --neon-rgb: 52, 211, 153; }
   :root[data-theme="dark"] .btn-danger { --neon: #fb7185; --neon-rgb: 251, 113, 133; }
 
@@ -936,7 +936,7 @@ select:focus {
 
   :root[data-theme="dark"] .steps a[aria-current="page"],
   :root[data-theme="dark"] .toast {
-    box-shadow: 0 0 14px rgba(236, 72, 153, 0.6);
+    box-shadow: 0 0 14px rgba(8, 169, 151, 0.6);
   }
 }
 
@@ -972,7 +972,7 @@ select:focus {
   font-size: 0.75rem;
   font-weight: 800;
   color: #fff;
-  background: #db2777;
+  background: #0b7f73;
   border-radius: 999px;
 }
 
@@ -982,8 +982,8 @@ select:focus {
 }
 
 .day-card.is-today {
-  border-color: #db2777;
-  box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.25);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
 }
 
 .day-card.is-late {
@@ -1035,7 +1035,7 @@ select:focus {
 
 .sp-fill {
   height: 100%;
-  background: linear-gradient(90deg, #f97316, #ec4899, #8b5cf6);
+  background: linear-gradient(90deg, #f59e0b, #14b8a6, #3b82f6);
   border-radius: 999px;
   transition: width 0.4s ease;
 }
@@ -1054,4 +1054,57 @@ select:focus {
   .backup {
     display: none !important;
   }
+}
+
+
+/* ---------- تعديل المادة وترحيل اليوم ---------- */
+.subject-item {
+  flex-wrap: wrap;
+}
+
+.subject-item .subject-info {
+  flex: 1 1 140px;
+}
+
+.edit-fields {
+  display: flex;
+  flex: 1 1 160px;
+  gap: 6px;
+}
+
+.edit-fields input {
+  width: 90px;
+}
+
+.postpone-btn {
+  margin-top: 10px;
+}
+
+.day-card.day-complete .postpone-btn {
+  display: none;
+}
+
+.day-card {
+  scroll-margin-top: 80px;
+}
+
+@media print {
+  .postpone-btn {
+    display: none !important;
+  }
+}
+
+
+/* ---------- الهوية ---------- */
+.brand-icon {
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border-radius: 10px;
+}
+
+.day-note {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--warning-text);
 }

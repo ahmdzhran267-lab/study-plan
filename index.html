@@ -3,10 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="أداة مجانية لتوزيع دروس المذاكرة على الأيام حسب صعوبة كل مادة، مع نسبة إنجاز وحفظ تلقائي." />
-  <meta name="theme-color" content="#7c3aed" />
-  <title>خطه مذاكرتك </title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E" />
+  <title>رفيق المخطط — نظّم دروسك وجدول مذاكرتك اليومي بسهولة</title>
+  <meta name="description" content="رفيق المخطط هو أداة مجانية تساعد الطلاب على تنظيم المنهج وتوزيع الدروس على أيام الأسبوع حسب وقتك المتاح، مع متابعة الإنجاز اليومي وإعادة ترتيب الدروس المتبقية بمرونة." />
+  <meta name="application-name" content="رفيق المخطط" />
+  <meta name="apple-mobile-web-app-title" content="رفيق المخطط" />
+  <meta name="theme-color" content="#08a997" />
+  <link rel="canonical" href="https://ahmdzhran267-lab.github.io/study-plan/" />
+
+  <!-- الأيقونة (جوجل بيحتاجها مربعة ومضاعفات 48 بكسل) -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <!-- شكل الرابط لما يتبعت في واتساب وفيسبوك وغيرهم -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="رفيق المخطط" />
+  <meta property="og:locale" content="ar_AR" />
+  <meta property="og:title" content="رفيق المخطط — نظّم دروسك وجدول مذاكرتك اليومي بسهولة" />
+  <meta property="og:description" content="أداة مجانية تساعد الطلاب على تنظيم المنهج وتوزيع الدروس على الأيام مع أيام راحة ونسبة إنجاز." />
+  <meta property="og:url" content="https://ahmdzhran267-lab.github.io/study-plan/" />
+  <meta property="og:image" content="https://ahmdzhran267-lab.github.io/study-plan/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="شعار رفيق المخطط" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://ahmdzhran267-lab.github.io/study-plan/preview.png" />
+
+  <!-- اسم الموقع لمحركات البحث -->
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebSite","name":"رفيق المخطط","alternateName":"Rafiq Al-Mokhatat","url":"https://ahmdzhran267-lab.github.io/study-plan/","inLanguage":"ar"}
+  </script>
+
+  <!-- لإثبات ملكية الموقع في Google Search Console: شيل علامتي التعليق وحط الكود اللي هيديهولك جوجل
+  <meta name="google-site-verification" content="الكود-هنا" />
+  -->
+
   <link rel="stylesheet" href="style.css" />
   <!-- نطبّق الوضع الليلي قبل الرسم عشان الصفحة ما تفلّشش أبيض -->
   <script>
@@ -29,7 +59,7 @@
   <header class="app-header">
     <button type="button" id="theme-toggle" class="theme-toggle" aria-pressed="false">🌙 وضع ليلي</button>
     <button type="button" id="sound-toggle" class="theme-toggle sound-toggle" aria-pressed="true">🔊 صوت</button>
-    <h1>مخطط المذاكرة الذكي</h1>
+    <h1><img src="icon.png" alt="" width="40" height="40" class="brand-icon" /> رفيق المخطط</h1>
     <p>اختار صفك وموادك، وحدد وقتك، ورتّب خطتك اليومية بوضوح</p>
   </header>
 
@@ -242,7 +272,7 @@
       </details>
 
       <div id="schedule-output" class="schedule-output">
-        <p class="empty-msg">أضف مادة واحدة على الأقل، ثم اضغط على "توليد الجدول الآن" لعرض جدولك اليومي.</p>
+        <p class="empty-msg">أضف موادك من صفحة "موادي"، وبعدين اضغط "ولّد جدولي 🚀" من صفحة "وقتي" عشان يظهر جدولك هنا.</p>
       </div>
     </section>
 
@@ -259,7 +289,7 @@
   </div>
 
   <footer class="app-footer">
-    <p>يتم حفظ تقدمك تلقائياً على متصفحك.</p>
+    <p>يتم حفظ تقدمك تلقائياً في متصفحك.</p>
     <div class="backup">
       <button type="button" id="export-btn" class="btn btn-small btn-secondary">⬇️ حفظ نسخة احتياطية</button>
       <button type="button" id="import-btn" class="btn btn-small btn-secondary">⬆️ استرجاع نسخة</button>

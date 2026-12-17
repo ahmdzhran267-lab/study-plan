@@ -66,10 +66,13 @@
     hours: DEFAULTS.hours,
     restEvery: DEFAULTS.restEvery,
     startDate: null,
+    notes: {},
     schedule: null,
     done: [],
   };
   let currentView = 'subjects';
+  let editingId = null;
+  let lastFocus = null;
 
   // ---------- تحققات (validators) ----------
   const isValidDays = (n) => Number.isInteger(n) && n >= 1 && n <= 365;
@@ -121,6 +124,14 @@
         typeof data.startDate === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(data.startDate)
           ? data.startDate
           : null,
+      notes:
+        data.notes && typeof data.notes === 'object'
+          ? Object.fromEntries(
+              Object.entries(data.notes)
+                .filter(([k, v]) => /^\d+$/.test(k) && typeof v === 'string')
+                .map(([k, v]) => [k, v.slice(0, 80)])
+            )
+          : {},
       schedule: isValidSchedule(data.schedule) ? data.schedule : null,
       done: Array.isArray(data.done) ? data.done.filter((k) => typeof k === 'string') : [],
     };
@@ -166,6 +177,14 @@
   function dayDateText(i) {
     const [y, m, d] = state.startDate.split('-').map(Number);
     return dateFormat.format(new Date(y, m - 1, d + i));
+  }
+
+  // لما المواد تتغير الجدول القديم بيتمسح، فننبّه الطالب (علاماته ✓ محفوظة)
+  function invalidateSchedule() {
+    if (!state.schedule) return;
+    state.schedule = null;
+    state.notes = {};
+    showToast('الجدول اتمسح عشان موادك اتغيّرت. ولّد جدول جديد من صفحة "وقتي" (علاماتك ✓ محفوظة).');
   }
 
   const todayStr = () => {
@@ -237,9 +256,14 @@
     const totalMinutes = Math.round(hours * 60);
     result.forEach((dayLessons) => {
       const acc = dayLessons.reduce((sum, l) => sum + l.weight, 0);
-      dayLessons.forEach((l) => {
-        const share = Math.round((totalMinutes * l.weight) / acc);
-        l.minutes = Math.max(5, Math.min(share, Math.round(90 * l.weight), totalMinutes));
+      const mins = dayLessons.map((l) =>
+        Math.max(5, Math.min(Math.round((totalMinutes * l.weight) / acc), Math.round(90 * l.weight), totalMinutes))
+      );
+      // لو المجموع عدّى وقت الطالب (بسبب الحد الأدنى) نصغّر الكل بنفس النسبة
+      const sum = mins.reduce((a, b) => a + b, 0);
+      const k = sum > totalMinutes ? totalMinutes / sum : 1;
+      dayLessons.forEach((l, i) => {
+        l.minutes = Math.max(1, Math.round(mins[i] * k));
       });
     });
   }
@@ -293,6 +317,7 @@
     distribute(pending, days, result);
     assignMinutes(result, state.hours);
     state.schedule = result;
+    state.notes = {};
     save();
     renderSchedule();
     showToast(`اتوزّع المتبقي (${pending.length} درس) على ${days.length} يوم`);
@@ -311,16 +336,47 @@
 
     state.subjects.forEach((s) => {
       const li = el('li', 'subject-item');
-      const info = el(
-        'span',
-        'subject-info',
-        `${s.name} — ${s.lessons} درس — ${DIFFICULTY_LABELS[String(s.difficulty)]}`
-      );
-      const del = el('button', 'btn btn-small btn-danger', 'حذف');
-      del.type = 'button';
-      del.dataset.id = s.id;
-      del.setAttribute('aria-label', `حذف مادة ${s.name}`);
-      li.append(info, del);
+      const act = (label, name, cls) => {
+        const btn = el('button', `btn btn-small ${cls}`, label);
+        btn.type = 'button';
+        btn.dataset.id = s.id;
+        btn.dataset.act = name;
+        btn.setAttribute('aria-label', `${label} ${s.name}`);
+        return btn;
+      };
+
+      if (s.id === editingId) {
+        li.classList.add('editing');
+        const lessons = document.createElement('input');
+        lessons.type = 'number';
+        lessons.className = 'edit-lessons';
+        lessons.min = '1';
+        lessons.max = '200';
+        lessons.inputMode = 'numeric';
+        lessons.value = String(s.lessons);
+        lessons.setAttribute('aria-label', `عدد دروس ${s.name}`);
+
+        const diff = document.createElement('select');
+        diff.className = 'edit-difficulty';
+        diff.setAttribute('aria-label', `صعوبة ${s.name}`);
+        Object.keys(DIFFICULTY_LABELS).forEach((v) => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = DIFFICULTY_LABELS[v];
+          diff.appendChild(o);
+        });
+        diff.value = String(s.difficulty);
+
+        const fields = el('span', 'edit-fields');
+        fields.append(lessons, diff);
+        li.append(el('span', 'subject-info', s.name), fields, act('حفظ', 'save', 'btn-success'), act('إلغاء', 'cancel', 'btn-secondary'));
+      } else {
+        li.append(
+          el('span', 'subject-info', `${s.name} — ${s.lessons} درس — ${DIFFICULTY_LABELS[String(s.difficulty)]}`),
+          act('تعديل', 'edit', 'btn-secondary'),
+          act('حذف', 'delete', 'btn-danger')
+        );
+      }
       subjectsList.appendChild(li);
     });
   }
@@ -333,7 +389,7 @@
         el(
           'p',
           'empty-msg',
-          'أضف مادة واحدة على الأقل، ثم اضغط على "توليد الجدول الآن" لعرض جدولك اليومي.'
+          'أضف موادك من صفحة "موادي"، وبعدين اضغط "ولّد جدولي 🚀" من صفحة "وقتي" عشان يظهر جدولك هنا.'
         )
       );
       summary.hidden = true;
@@ -352,9 +408,11 @@
         title.appendChild(el('span', 'day-tag', 'النهارده'));
       }
       card.appendChild(title);
+      const note = state.notes && state.notes[i];
+      if (note) card.appendChild(el('p', 'day-note', note));
 
       if (day.length === 0) {
-        card.appendChild(el('p', 'rest-day', 'يوم راحة 🎉'));
+        if (!note) card.appendChild(el('p', 'rest-day', 'يوم راحة 🎉'));
         output.appendChild(card);
         return;
       }
@@ -383,6 +441,12 @@
       });
 
       card.appendChild(ul);
+      if (i < state.schedule.length - 1) {
+        const postpone = el('button', 'btn btn-small btn-secondary postpone-btn', '⏭ رحّل اللي ما اتعملش لليوم اللي بعده');
+        postpone.type = 'button';
+        postpone.dataset.day = String(i);
+        card.appendChild(postpone);
+      }
       output.appendChild(card);
     });
 
@@ -519,7 +583,7 @@
     }
 
     state.subjects.push({ id: newId(), name, lessons, difficulty });
-    state.schedule = null; // الجدول القديم بقى قديم، لازم يتولد تاني
+    invalidateSchedule();
     save();
     renderSubjects();
     renderSchedule();
@@ -529,13 +593,41 @@
   });
 
   subjectsList.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-id]');
+    const btn = e.target.closest('button[data-act]');
     if (!btn) return;
-    state.subjects = state.subjects.filter((s) => s.id !== btn.dataset.id);
-    state.schedule = null;
+    clearError();
+    const { id, act } = btn.dataset;
+
+    if (act === 'delete') {
+      state.subjects = state.subjects.filter((s) => s.id !== id);
+      invalidateSchedule();
+    } else if (act === 'edit') {
+      editingId = id;
+    } else if (act === 'cancel') {
+      editingId = null;
+    } else if (act === 'save') {
+      const li = btn.closest('li');
+      const lessons = parseInt(li.querySelector('.edit-lessons').value, 10);
+      if (!Number.isInteger(lessons) || lessons < 1 || lessons > 200) {
+        return showError('عدد الدروس لازم يكون رقم من 1 لـ 200.');
+      }
+      const difficulty = parseFloat(li.querySelector('.edit-difficulty').value);
+      const subject = state.subjects.find((s) => s.id === id);
+      if (subject && (subject.lessons !== lessons || subject.difficulty !== difficulty)) {
+        subject.lessons = lessons;
+        subject.difficulty = difficulty;
+        invalidateSchedule();
+      }
+      editingId = null;
+    }
+
     save();
     renderSubjects();
     renderSchedule();
+    if (act === 'edit') {
+      const input = subjectsList.querySelector('.edit-lessons');
+      if (input) input.focus();
+    }
   });
 
   [daysInput, hoursInput, restSelect].forEach((input) => {
@@ -572,6 +664,7 @@
 
     save();
     state.startDate = todayStr();
+    state.notes = {};
     save();
     renderSchedule();
     goTo('schedule');
@@ -583,7 +676,7 @@
     }
     const perLesson = Math.round((hours * 60 * studyDaysCount) / state.schedule.flat().length);
     if (perLesson < 10) {
-      showError(`الوقت ضيق: متوسط الدرس حوالي ${perLesson} دقايق. زوّد الأيام أو الساعات.`, 'warning');
+      showError(`الوقت ضيق شوية: متوسط الدرس حوالي ${perLesson} دقايق. جرّب تزوّد عدد الأيام أو ساعات المذاكرة.`, 'warning');
     }
   });
 
@@ -620,6 +713,7 @@
       hours: DEFAULTS.hours,
       restEvery: DEFAULTS.restEvery,
       startDate: null,
+      notes: {},
       schedule: null,
       done: [],
     };
@@ -886,7 +980,7 @@
       state.subjects.push({ id: newId(), ...item });
     });
 
-    state.schedule = null; // الجدول القديم بقى قديم، لازم يتولد تاني
+    invalidateSchedule();
     save();
     renderSubjects();
     renderSchedule();
@@ -981,7 +1075,7 @@
     if (!ctx) return;
     confettiCanvas.width = window.innerWidth;
     confettiCanvas.height = window.innerHeight;
-    const colors = ['#7c3aed', '#ec4899', '#f97316', '#facc15', '#22d3ee', '#34d399'];
+    const colors = ['#08a997', '#1d2c4d', '#f59e0b', '#facc15', '#22d3ee', '#34d399'];
     for (let i = 0; i < count; i++) {
       particles.push({
         x: window.innerWidth / 2 + (Math.random() - 0.5) * 240,
@@ -1046,6 +1140,7 @@
       playTones([[523, 0, 0.2], [659, 0.15, 0.2], [784, 0.3, 0.2], [1047, 0.45, 0.5], [784, 0.85, 0.15], [1047, 1, 0.7]]);
       if (navigator.vibrate) navigator.vibrate([200, 80, 200, 80, 400]);
       confetti(160);
+      lastFocus = document.activeElement;
       celebrateEl.hidden = false;
       $('celebrate-close').focus();
     } else {
@@ -1056,11 +1151,15 @@
     }
   }
 
-  $('celebrate-close').addEventListener('click', () => {
+  function closeCelebrate() {
+    if (celebrateEl.hidden) return;
     celebrateEl.hidden = true;
-  });
+    if (lastFocus && lastFocus.focus) lastFocus.focus(); // نرجّع الفوكس لمكانه
+  }
+
+  $('celebrate-close').addEventListener('click', closeCelebrate);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') celebrateEl.hidden = true;
+    if (e.key === 'Escape') closeCelebrate();
   });
 
   soundToggle.addEventListener('click', () => {
@@ -1072,6 +1171,27 @@
     }
     renderSound();
     playTones([[660, 0, 0.12]]);
+  });
+
+  // ترحيل دروس يوم واحد (اللي ما اتعملتش) لأقرب يوم مذاكرة بعده
+  function postponeDay(i) {
+    const target = i + 1;
+    if (target >= state.schedule.length) return showToast('ده آخر يوم في الخطة.');
+    const moving = state.schedule[i].filter((t) => !state.done.includes(t.key));
+    if (moving.length === 0) return;
+    state.schedule[i] = state.schedule[i].filter((t) => state.done.includes(t.key));
+    state.schedule[target].push(...moving);
+    assignMinutes([state.schedule[i], state.schedule[target]], state.hours);
+    state.notes = state.notes || {};
+    state.notes[i] = `اتنقل ${moving.length} درس لـ اليوم ${target + 1}`;
+    save();
+    renderSchedule();
+    showToast(`اتنقل ${moving.length} درس لـ اليوم ${target + 1}`);
+  }
+
+  output.addEventListener('click', (e) => {
+    const btn = e.target.closest('.postpone-btn');
+    if (btn) postponeDay(Number(btn.dataset.day));
   });
 
   // ---------- إعادة التوزيع والنسخة الاحتياطية ----------
@@ -1133,7 +1253,7 @@
     themeToggle.setAttribute('aria-pressed', String(theme === 'dark'));
     themeToggle.textContent = theme === 'dark' ? '☀️ وضع نهاري' : '🌙 وضع ليلي';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a0716' : '#7c3aed');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#07131a' : '#08a997');
   }
 
   function initTheme() {
