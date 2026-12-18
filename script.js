@@ -4,9 +4,7 @@
 
   const STORAGE_KEY = 'study-planner-v1';
   const DIFFICULTY_LABELS = { '1': 'سهل', '1.5': 'متوسط', '2': 'صعب' };
-  const DEFAULTS = { days: 7, hours: 4, restEvery: 3, reminder: { time: '18:00', before: 10 } };
-  const REMINDER_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-  const REMINDER_BEFORE = [0, 10, 30, 60];
+  const DEFAULTS = { days: 7, hours: 4, restEvery: 3 };
   const THEME_KEY = 'study-planner-theme';
   const SOUND_KEY = 'study-planner-sound';
   const VIEWS = ['subjects', 'time', 'schedule'];
@@ -37,9 +35,6 @@
   const rescheduleBtn = $('reschedule-btn');
   const subjectProgress = $('subject-progress');
   const importInput = $('import-input');
-  const reminderTime = $('reminder-time');
-  const reminderBefore = $('reminder-before');
-  const icsBtn = $('ics-btn');
   const generateBtn = $('generate-btn');
   const resetBtn = $('reset-btn');
   const printBtn = $('print-btn');
@@ -72,7 +67,6 @@
     restEvery: DEFAULTS.restEvery,
     startDate: null,
     notes: {},
-    reminder: { ...DEFAULTS.reminder },
     schedule: null,
     done: [],
   };
@@ -138,14 +132,6 @@
                 .map(([k, v]) => [k, v.slice(0, 80)])
             )
           : {},
-      reminder: {
-        time:
-          data.reminder && REMINDER_TIME.test(data.reminder.time) ? data.reminder.time : DEFAULTS.reminder.time,
-        before:
-          data.reminder && REMINDER_BEFORE.includes(data.reminder.before)
-            ? data.reminder.before
-            : DEFAULTS.reminder.before,
-      },
       schedule: isValidSchedule(data.schedule) ? data.schedule : null,
       done: Array.isArray(data.done) ? data.done.filter((k) => typeof k === 'string') : [],
     };
@@ -407,7 +393,7 @@
         )
       );
       summary.hidden = true;
-      printBtn.disabled = rescheduleBtn.disabled = icsBtn.disabled = true;
+      printBtn.disabled = rescheduleBtn.disabled = true;
       updateProgress();
       return;
     }
@@ -465,7 +451,7 @@
     });
 
     renderSummary();
-    printBtn.disabled = rescheduleBtn.disabled = icsBtn.disabled = false;
+    printBtn.disabled = rescheduleBtn.disabled = false;
     updateProgress();
     markCompleteDays();
   }
@@ -728,7 +714,6 @@
       restEvery: DEFAULTS.restEvery,
       startDate: null,
       notes: {},
-      reminder: { ...DEFAULTS.reminder },
       schedule: null,
       done: [],
     };
@@ -1209,143 +1194,6 @@
     if (btn) postponeDay(Number(btn.dataset.day));
   });
 
-  // ---------- تذكير في تقويم الموبايل (ملف .ics) ----------
-  const MOTIVATION = [
-    'يلا يا بطل! خطوة صغيرة النهارده بتفرق قوي 💪',
-    'كل درس بتخلصه بيقرّبك من هدفك 🎯',
-    'ابدأ دلوقتي وبعدين ارتاح بضمير مرتاح 😎',
-    'خمس دقايق بس وهتلاقي نفسك كمّلت 🔥',
-    'انت أقوى من الكسل. افتح الكتاب وابدأ ⚡',
-    'النجاح بيتبني يوم ورا يوم، واليوم ده دورك 🏆',
-    'ابدأ بأصعب درس وانت لسه نشيط! 🚀',
-  ];
-
-  const pad2 = (n) => String(n).padStart(2, '0');
-  // وقت محلي "عايم" (من غير منطقة زمنية) فبيظهر بنفس الساعة على موبايل الطالب
-  const icsLocal = (d) =>
-    `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
-  const icsUtc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const icsEscape = (t) =>
-    String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-
-  // الملف بيطلب سطور مش أطول من 75 بايت، فنطوي السطر من غير ما نقطع حرف عربي في نصه
-  function icsFold(line) {
-    const enc = new TextEncoder();
-    const out = [];
-    let cur = '';
-    let bytes = 0;
-    for (const ch of line) {
-      const b = enc.encode(ch).length;
-      if (bytes + b > 75) {
-        out.push(cur);
-        cur = ' ';
-        bytes = 1;
-      }
-      cur += ch;
-      bytes += b;
-    }
-    out.push(cur);
-    return out.join('\r\n');
-  }
-
-  // بتبني ملف التقويم: حدث لكل يوم (من النهارده) فيه دروس لسه ما اتعملتش
-  function buildIcs() {
-    const [hh, mm] = state.reminder.time.split(':').map(Number);
-    const [y, m, d] = state.startDate.split('-').map(Number);
-    const canonical = document.querySelector('link[rel="canonical"]');
-    const site = (canonical && canonical.href) || location.origin + location.pathname;
-    const from = Math.max(0, todayIndex());
-    const stamp = icsUtc(new Date());
-    const seq = Math.floor(Date.now() / 1000); // رقم بيزيد عشان الاستيراد التاني يحدّث الأحداث
-    const lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Rafiq Al-Mokhatat//Study Planner//AR',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'X-WR-CALNAME:' + icsEscape('رفيق المخطط'),
-    ];
-    let count = 0;
-
-    state.schedule.forEach((day, i) => {
-      if (i < from) return;
-      const pending = day.filter((t) => !state.done.includes(t.key));
-      if (pending.length === 0) return;
-
-      const start = new Date(y, m - 1, d + i, hh, mm);
-      const total = Math.min(720, Math.max(15, pending.reduce((sum, t) => sum + (t.minutes || 30), 0)));
-      const end = new Date(start.getTime() + total * 60000);
-      const cheer = MOTIVATION[i % MOTIVATION.length];
-      const first = pending.slice(0, 2).map((t) => t.subject).join('، ');
-      const more = pending.length > 2 ? ` و${pending.length - 2} كمان` : '';
-      const description = [
-        `📚 رفيق المخطط — اليوم ${i + 1} من ${state.schedule.length}`,
-        '',
-        ...pending.map((t) => `• ${t.subject} — درس ${t.n} (حوالي ${t.minutes} دقيقة)`),
-        '',
-        cheer,
-        '',
-        `افتح الموقع وعلّم اللي خلصته ✅ ${site}`,
-      ].join('\n');
-
-      lines.push(
-        'BEGIN:VEVENT',
-        `UID:rafiq-${state.startDate}-d${i + 1}@rafiq-al-mokhatat`,
-        `DTSTAMP:${stamp}`,
-        `SEQUENCE:${seq}`,
-        `DTSTART:${icsLocal(start)}`,
-        `DTEND:${icsLocal(end)}`,
-        'SUMMARY:' + icsEscape(`🔥 يلا نذاكر! ${first}${more}`),
-        'DESCRIPTION:' + icsEscape(description),
-        `URL:${site}`,
-        'STATUS:CONFIRMED',
-        'BEGIN:VALARM',
-        'ACTION:DISPLAY',
-        'DESCRIPTION:' + icsEscape(`⏰ وقت المذاكرة! ${cheer}`),
-        state.reminder.before === 0 ? 'TRIGGER:PT0S' : `TRIGGER:-PT${state.reminder.before}M`,
-        'END:VALARM',
-        'END:VEVENT'
-      );
-      count++;
-    });
-
-    if (count === 0) return null;
-    lines.push('END:VCALENDAR');
-    return lines.map(icsFold).join('\r\n') + '\r\n';
-  }
-
-  function saveReminderSettings() {
-    const before = parseInt(reminderBefore.value, 10);
-    if (REMINDER_TIME.test(reminderTime.value)) state.reminder.time = reminderTime.value;
-    if (REMINDER_BEFORE.includes(before)) state.reminder.before = before;
-    save();
-  }
-  reminderTime.addEventListener('change', saveReminderSettings);
-  reminderBefore.addEventListener('change', saveReminderSettings);
-
-  icsBtn.addEventListener('click', () => {
-    clearError();
-    if (!state.schedule || !state.startDate) return;
-    if (!REMINDER_TIME.test(reminderTime.value)) return showError('اختار ساعة صح للتذكير.');
-    saveReminderSettings();
-
-    const text = buildIcs();
-    if (!text) return showToast('مفيش دروس متبقية تتضاف للتقويم 🎉');
-    try {
-      const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'rafiq-al-mokhatat.ics';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('نزّل الملف! افتحه من كروم أو سفاري وهيتضاف لتقويمك 📅');
-    } catch (e) {
-      showToast('معرفتش أجهّز الملف ❌');
-    }
-  });
-
   // ---------- إعادة التوزيع والنسخة الاحتياطية ----------
   rescheduleBtn.addEventListener('click', redistributeRemaining);
 
@@ -1370,8 +1218,6 @@
     daysInput.value = state.days;
     hoursInput.value = state.hours;
     restSelect.value = String(state.restEvery);
-    reminderTime.value = state.reminder.time;
-    reminderBefore.value = String(state.reminder.before);
     renderSubjects();
     renderSchedule();
     goTo(state.schedule ? 'schedule' : 'subjects');
@@ -1440,8 +1286,6 @@
   daysInput.value = state.days;
   hoursInput.value = state.hours;
   restSelect.value = String(state.restEvery);
-  reminderTime.value = state.reminder.time;
-  reminderBefore.value = String(state.reminder.before);
   if (state.schedule && !state.startDate) state.startDate = todayStr();
   initTheme();
   renderSound();
