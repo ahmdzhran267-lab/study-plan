@@ -224,11 +224,8 @@
   // بتوزّع الدروس على أيام محددة (studyDays) جوه result
   function distribute(lessons, studyDays, result) {
     if (lessons.length <= studyDays.length) {
-      // دروس قليلة: كل درس في يوم لوحده وموزعين بالتساوي (الأيام الفاضية = راحة)
-      lessons.forEach((l, i) => {
-        const slot = Math.floor((i * studyDays.length) / lessons.length);
-        result[studyDays[slot]].push(l);
-      });
+      // دروس قليلة: درس في كل يوم مذاكرة ورا بعض من أول يوم، والأيام اللي بعدهم راحة
+      lessons.forEach((l, i) => result[studyDays[i]].push(l));
       return;
     }
     // دروس كتير: توزيع بالوزن، وكل يوم مذاكرة ياخد درس على الأقل
@@ -714,7 +711,7 @@
       restEvery: DEFAULTS.restEvery,
       startDate: null,
       notes: {},
-      schedule: null,
+        schedule: null,
       done: [],
     };
     try {
